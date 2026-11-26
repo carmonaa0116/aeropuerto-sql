@@ -11,6 +11,8 @@ import { rutasModelo } from './routes/modelo.js';
 import { rutasTriggers } from './routes/triggers.js';
 import { rutasExplorador } from './routes/explorador.js';
 import { rutasCrud } from './routes/crud.js';
+import { rutasAsistente } from './routes/asistente.js';
+import { rutasPresentacion } from './routes/presentacion.js';
 import { manejadorErrores } from './middleware/errores.js';
 
 export function crearApp() {
@@ -39,6 +41,8 @@ export function crearApp() {
   app.use('/api/triggers', rutasTriggers);
   app.use('/api/explorador', rutasExplorador);
   app.use('/api/crud', rutasCrud);
+  app.use('/api/asistente', rutasAsistente);
+  app.use('/api/presentacion', rutasPresentacion);
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Ruta de la API no encontrada' });
   });

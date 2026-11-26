@@ -164,7 +164,8 @@ function Pipeline() {
   );
 }
 
-export function Inicio() {
+/** README del repo (antes era la página de inicio): texto, contadores en vivo y filas por tabla. */
+export function Readme() {
   const qc = useQueryClient();
   const readme = useQuery({
     queryKey: ['readme'],

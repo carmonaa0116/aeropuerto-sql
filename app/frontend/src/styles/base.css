@@ -1,0 +1,81 @@
+/* Base: reset, tipografía y accesibilidad */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { background: var(--cielo-base); }
+body {
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 500;
+  color: var(--text-1);
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+a { color: var(--accent-ink); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+button, input, select, textarea { font: inherit; }
+strong, b { font-weight: 700; }
+
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .4em; color: var(--text-1); }
+h1 {
+  font-family: var(--serif); font-weight: 400; letter-spacing: -.01em;
+  font-size: clamp(2.1rem, 3.6vw, 3.4rem); line-height: 1.02; color: var(--en-cielo);
+}
+h1 em { font-style: italic; color: var(--azul-ink); }
+h2 { font-size: 1.22rem; font-weight: 700; }
+h3 { font-size: 1rem; font-weight: 700; }
+code, pre, kbd { font-family: var(--mono); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--text-muted); }
+.texto-2 { color: var(--text-2); }
+::selection { background: color-mix(in srgb, var(--azul) 28%, transparent); }
+
+/* Texto secundario directamente sobre el cielo: dentro del contenido los grises se
+   oscurecen para cumplir AA en cualquier tramo; dentro de una superficie de cristal
+   recuperan su valor normal. */
+.contenido {
+  --text-2: var(--en-cielo-2);
+  --text-muted: var(--en-cielo-3);
+}
+.contenido :is(.cristal, .tarjeta, .tile, .stat, .grafica, .tabla-envoltura, .sql-caja, .seccion-doc, .callout,
+  .editor-filtros, .fk-lista, pre.plan, .er-lienzo, .chip, .boton, .pestanas, .tt, .estado.error, .aviso, .pipeline li,
+  .crud-dialogo, .indice-doc, .md pre, .vacio) {
+  --text-2: var(--text-2-superficie);
+  --text-muted: var(--text-muted-superficie);
+}
+
+/* Saltar al contenido */
+.saltar {
+  position: fixed; left: 16px; top: -60px; z-index: 100;
+  padding: 8px 14px; border-radius: var(--r-pill); background: var(--navy); color: #fff; font-weight: 700;
+  text-decoration: none; transition: top var(--t-1) var(--ease-out);
+}
+.saltar:focus { top: 14px; }
+
+/* Entrada de página escalonada (.rise): sube 30px + fundido, .09 s por elemento */
+@keyframes subir {
+  from { opacity: 0; transform: translate3d(0, 30px, 0); }
+  to { opacity: 1; transform: none; }
+}
+.entrada > * > * {
+  animation: subir .9s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * .09s + .05s);
+}
+.entrada > * > :nth-child(1) { --i: 0; }
+.entrada > * > :nth-child(2) { --i: 1; }
+.entrada > * > :nth-child(3) { --i: 2; }
+.entrada > * > :nth-child(4) { --i: 3; }
+.entrada > * > :nth-child(5) { --i: 4; }
+.entrada > * > :nth-child(6) { --i: 5; }
+.entrada > * > :nth-child(n + 7) { --i: 6; }
+.rise { animation: subir .9s var(--ease-out) both; animation-delay: calc(var(--i, 0) * .09s); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

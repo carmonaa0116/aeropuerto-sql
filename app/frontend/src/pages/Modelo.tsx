@@ -1,5 +1,6 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import dagre from '@dagrejs/dagre';
 import {
   Background,
@@ -7,6 +8,7 @@ import {
   Handle,
   Position,
   ReactFlow,
+  useReactFlow,
   type Edge,
   type Node,
   type NodeProps,
@@ -18,6 +20,7 @@ import { Cargando, MensajeError } from '../components/Estado';
 import { Pestanas } from '../components/Pestanas';
 import { SqlBloque } from '../components/SqlBloque';
 import { useTema } from '../lib/tema';
+import { useReducedMotion } from '../lib/movimiento';
 import { ms, num } from '../lib/formato';
 
 // ------------------------------------------------------------------
@@ -74,7 +77,40 @@ function disponer(m: RespuestaModelo) {
   return pos;
 }
 
-function Diagrama({ m, activa, onActiva }: { m: RespuestaModelo; activa: string; onActiva: (t: string) => void }) {
+/**
+ * Solo en el diagrama incrustado: el ER completo no se lee a la anchura de la presentación, así que
+ * la cámara se acerca a la tabla elegida y sus vecinas (y se aleja a todo el modelo si no hay ninguna).
+ */
+function Enfocar({ activa, vecinas }: { activa: string; vecinas: Set<string> }) {
+  const { fitView } = useReactFlow();
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    const nodes = activa ? [activa, ...vecinas].map((id) => ({ id })) : undefined;
+    // un fotograma de margen para que React Flow haya medido los nodos
+    const t = setTimeout(() => fitView({ nodes, padding: activa ? 0.12 : 0.05, maxZoom: 1.1, duration: reduce ? 0 : 650 }), 30);
+    return () => clearTimeout(t);
+  }, [activa, vecinas, fitView, reduce]);
+  return null;
+}
+
+/**
+ * Diagrama ER. Se usa en /modelo y, con `incrustado`, en la presentación de la página de inicio:
+ * ahí la rueda del ratón sigue haciendo scroll de la página (el zoom va con los botones) y,
+ * en pantallas táctiles, arrastrar tampoco mueve el lienzo, para que el dedo siga bajando la página.
+ */
+export function Diagrama({
+  m,
+  activa,
+  onActiva,
+  incrustado = false,
+  tactil = false,
+}: {
+  m: RespuestaModelo;
+  activa: string;
+  onActiva: (t: string) => void;
+  incrustado?: boolean;
+  tactil?: boolean;
+}) {
   const { resuelto } = useTema();
   const pos = useMemo(() => disponer(m), [m]);
 
@@ -112,7 +148,7 @@ function Diagrama({ m, activa, onActiva }: { m: RespuestaModelo; activa: string;
   });
 
   return (
-    <div className="er-lienzo">
+    <div className={incrustado ? 'er-lienzo er-incrustado' : 'er-lienzo'}>
       {/* Marcador "muchos" (pata de gallo) en el extremo de la tabla hija */}
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <defs>
@@ -137,10 +173,15 @@ function Diagrama({ m, activa, onActiva }: { m: RespuestaModelo; activa: string;
         edgesFocusable={false}
         onNodeClick={(_e, n) => onActiva(n.id === activa ? '' : n.id)}
         onPaneClick={() => onActiva('')}
+        zoomOnScroll={!incrustado}
+        preventScrolling={!incrustado}
+        panOnDrag={!(incrustado && tactil)}
+        zoomOnPinch={!(incrustado && tactil)}
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={20} size={1} />
-        <Controls showInteractive={false} />
+        <Controls showInteractive={false} fitViewOptions={{ padding: 0.05, duration: 400 }} />
+        {incrustado && <Enfocar activa={activa} vecinas={vecinas} />}
       </ReactFlow>
     </div>
   );
@@ -305,7 +346,9 @@ export default function Modelo() {
     queryFn: ({ signal }) => getJson<RespuestaModelo>('/api/modelo', signal),
     staleTime: 10 * 60_000,
   });
-  const [activa, setActiva] = useState('vuelo');
+  // ?tabla=billete abre el modelo con esa tabla resaltada (enlace desde la página de inicio)
+  const [params] = useSearchParams();
+  const [activa, setActiva] = useState(() => params.get('tabla') ?? 'vuelo');
   const [pestana, setPestana] = useState('diagrama');
 
   if (q.isPending) return <Cargando texto="Leyendo INFORMATION_SCHEMA…" />;

@@ -2,7 +2,7 @@
 
 App local (React + Express + MySQL 8) para enseñar el SQL del proyecto: cada gráfica tiene su tabla, su tiempo de ejecución y el SQL exacto.
 
-> Estado: **fase 5 de 7** (consultas Q01–Q10, proyecto, calidad, rendimiento, modelo ER, demo de triggers, explorador de tablas y CRUD). El asistente de vuelos llega en la fase siguiente.
+> Estado: **fase 6 de 7** (consultas Q01–Q10, proyecto, calidad, rendimiento, modelo ER, demo de triggers, explorador de tablas, CRUD y asistente de vuelos). Falta el cierre (fase 7).
 
 ## Requisitos
 
@@ -47,6 +47,9 @@ App local (React + Express + MySQL 8) para enseñar el SQL del proyecto: cada gr
   & "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqldump.exe" -u root -p --single-transaction --routines --triggers --databases aeropuerto aeropuerto_verif --result-file="$HOME\Desktop\aeropuerto_antes_crud.sql"
   ```
   Para volver a ese estado: Workbench > Server > Data Import > Import from Self-Contained File. Simular también gasta valores de AUTO_INCREMENT (los id saltan).
+- **Asistente de vuelos** (`/asistente`): cinco pasos, cada uno con su SQL. 1) Ruta y horas UTC; la llegada sale de la duración media de la ruta (`AVG(TIMESTAMPDIFF(...))`) y se proponen las aerolíneas con tripulación de los tres roles y una aeronave con autonomía suficiente. 2) Aeronaves libres con `NOT EXISTS` (vuelo con horas previstas solapadas, mantenimiento en ese horario: lo mismo que `sp_validar_aeronave`), primero las que ya están en el origen, más un embudo de la flota con `SUM(condición)`. 3) Puertas y pistas del origen con el vuelo que las ocupa (ventanas de `sp_validar_puerta` y `sp_validar_pista`). 4) Tripulación de la misma aerolínea con descanso (`sp_validar_descanso`) y `ROW_NUMBER() OVER (PARTITION BY rol)`; tripulantes de cabina = `GREATEST(2, CEIL(plazas / 50))`, la regla de los datos generados. 5) `INSERT` en una transacción con `app_rw`: reglas del asistente, número de vuelo, vuelo y un `INSERT` por tripulante para saber quién choca. **Generar automático**: hasta 10 vuelos en una transacción con un `SAVEPOINT` por vuelo; si no hay aeronave o tripulación, ese vuelo se omite y se explica. Los vuelos del asistente se marcan con el número `IATA + 'A' + 4 cifras` (p. ej. `B6A0001`; los del BTS son IATA + 1-4 cifras) y se borran desde la misma página. Modo simular (`ROLLBACK`) por defecto.
+
+  Para comprobar que la base queda como estaba: borra los vuelos del asistente en `/asistente` (modo confirmar, escribiendo `BORRAR`), comprueba que `vuelo` y `tripulacion_vuelo` vuelven a 355.006 y 1.927.914, y ejecuta `sql/verificar_aeropuerto.sql` en Workbench: 0 FALLO. Mientras existan, la verificación da FALLO en esos dos recuentos, en «no cancelado sin horas reales» y en «vuelos operados sin los 5 eventos base», porque son vuelos programados que aún no han volado.
 - **Consultas pesadas**: límite de tiempo en el servidor (`max_execution_time`), caché en memoria con TTL y cancelación (si cierras o cambias el filtro, el backend lanza `KILL QUERY`).
 - **Comprobación de cordura**: al arrancar, el backend compara los recuentos de varias tablas con las cifras del proyecto y avisa por consola si difieren.
 - **Frontend** (`app/frontend`): Vite + React 18 + TypeScript, React Router, TanStack Query y Recharts. Tema claro u oscuro. Las horas están en UTC.

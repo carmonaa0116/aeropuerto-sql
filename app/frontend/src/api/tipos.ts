@@ -422,3 +422,235 @@ export interface ResultadoEscritura {
   pasos: { sql: string; ms: number; filas?: number; errno?: number }[];
   ms: number;
 }
+
+// ------------------------------------------------------------------
+// Fase 6: asistente de vuelos
+// ------------------------------------------------------------------
+export type Funcion = 'comandante' | 'copiloto' | 'jefe_cabina' | 'tcp';
+export type Rol = 'piloto' | 'copiloto' | 'tcp';
+
+export interface ConsultaVista {
+  titulo: string;
+  texto: string;
+  valores: unknown[];
+  conValores: string;
+  ms: number;
+  filas: number;
+}
+
+export interface CatalogoAsistente {
+  marca: { descripcion: string; ejemplo: string; like: string; regexp: string };
+  maxGenerar: number;
+  fechas: { min: string; max: string };
+  referencia: { vuelo: number; tripulacion_vuelo: number };
+  rwConfigurado: boolean;
+  usuario: string;
+  confirmacionBorrar: string;
+  copia: { comando: string; restaurar: string };
+}
+
+export interface InfoRuta {
+  id_ruta: number;
+  distancia_km: number;
+  id_origen: number;
+  origen: string;
+  origen_nombre: string;
+  origen_ciudad: string;
+  id_destino: number;
+  destino: string;
+  destino_nombre: string;
+  destino_ciudad: string;
+  vuelos: number;
+  duracion_media_min: number | null;
+  duracion_min: number | null;
+  duracion_max: number | null;
+}
+
+export interface AerolineaAsistente {
+  id_aerolinea: number;
+  codigo_iata: string;
+  nombre: string;
+  vuelos_ruta: number;
+}
+
+export interface RespuestaRuta {
+  ruta: InfoRuta;
+  duracion: { minutos: number; fuente: 'historial' | 'distancia' };
+  salida_prevista: string;
+  llegada_prevista: string;
+  aerolineas: AerolineaAsistente[];
+  consultas: ConsultaVista[];
+}
+
+export interface AeronaveLibre {
+  id_aeronave: number;
+  matricula: string;
+  fabricante: string;
+  modelo: string;
+  capacidad_total: number;
+  autonomia_km: number;
+  ultimo_vuelo: string | null;
+  ultimo_destino: string | null;
+  ultima_llegada: string | null;
+  en_origen: number;
+  escala_min: number | null;
+  tripulantes_cabina: number;
+  libres_total: number;
+}
+
+export interface RespuestaAeronaves {
+  aeronaves: AeronaveLibre[];
+  flota: { flota: number; no_operativas: number; sin_autonomia: number; con_vuelo_solapado: number; en_mantenimiento: number; libres: number };
+  consultas: ConsultaVista[];
+}
+
+export interface RespuestaRecursos {
+  puertas: { id_puerta: number; terminal: string; codigo: string; ocupada_por: string | null }[];
+  pistas: { id_pista: number; designacion: string; longitud_m: number; ocupada_por: string | null }[];
+  consultas: ConsultaVista[];
+}
+
+export interface CandidatoTripulacion {
+  id_empleado: number;
+  nombre: string;
+  apellidos: string;
+  rol: Rol;
+  licencia: string | null;
+  n: number;
+  libres: number;
+}
+
+export interface RespuestaTripulacion {
+  aeronave: { id_aeronave: number; matricula: string; aerolinea_iata: string; capacidad_total: number; tripulantes_cabina: number; modelo: string };
+  necesarios: Record<Rol, number>;
+  candidatos: CandidatoTripulacion[];
+  plantilla: Record<string, number>;
+  consultas: ConsultaVista[];
+}
+
+export interface PasoSql {
+  sql: string;
+  ms: number;
+  filas?: number;
+  errno?: number;
+}
+
+export interface ResultadoCrearVuelo {
+  modo: ModoEscritura;
+  resultado: 'ok' | 'error';
+  final: 'COMMIT' | 'ROLLBACK';
+  id_vuelo: number | null;
+  numero_vuelo: string | null;
+  vuelo: Record<string, unknown> | null;
+  tripulacion: Record<string, unknown>[];
+  error: ErrorTraducido | null;
+  fallo: string | null;
+  insert: { texto: string; valores: unknown[]; conValores: string } | null;
+  pasos: PasoSql[];
+  ms: number;
+}
+
+export interface VueloGenerado {
+  n: number;
+  salida: string;
+  llegada: string;
+  resultado: 'creado' | 'omitido' | 'error';
+  motivo: string | null;
+  error: ErrorTraducido | null;
+  id_vuelo: number | null;
+  numero_vuelo: string | null;
+  aeronave: { id_aeronave: number; matricula: string; modelo: string; en_origen: boolean } | null;
+  puerta: { id_puerta: number; nombre: string } | null;
+  pista: { id_pista: number; designacion: string } | null;
+  tripulacion: { id_empleado: number; nombre: string; funcion: Funcion }[];
+}
+
+export interface ResultadoGenerar {
+  modo: ModoEscritura;
+  final: 'COMMIT' | 'ROLLBACK';
+  aerolinea: AerolineaAsistente;
+  ruta: { id_ruta: number; origen: string; destino: string; distancia_km: number };
+  duracion: { minutos: number; fuente: 'historial' | 'distancia' };
+  creados: number;
+  vuelos: VueloGenerado[];
+  consultas: ConsultaVista[];
+  pasos: PasoSql[];
+  ms: number;
+}
+
+export interface RespuestaCreados {
+  vuelos: {
+    id_vuelo: number;
+    numero_vuelo: string;
+    ruta: string;
+    salida_prevista: string;
+    llegada_prevista: string;
+    estado: string;
+    matricula: string;
+    tripulantes: number;
+  }[];
+  recuentos: { vuelo: number; tripulacion_vuelo: number };
+  referencia: { vuelo: number; tripulacion_vuelo: number };
+  consultas: ConsultaVista[];
+}
+
+export interface ResultadoBorrarCreados {
+  modo: ModoEscritura;
+  resultado: 'ok' | 'error';
+  final: 'COMMIT' | 'ROLLBACK';
+  vuelos: number;
+  tripulantes: number;
+  error: ErrorTraducido | null;
+  pasos: PasoSql[];
+  ms: number;
+}
+
+// ---------------------------------------------------------------------------------------
+// Presentación (página de inicio): /api/presentacion/*
+// ---------------------------------------------------------------------------------------
+
+export interface SalidaPanel {
+  vuelo: string;
+  salida_prevista: string; // UTC, 'AAAA-MM-DD HH:MM:SS'
+  estado: string;
+  retraso_min: number | null;
+  destino_iata: string;
+  destino_ciudad: string;
+  puerta: string | null;
+}
+
+export interface RespuestaSalidas {
+  aeropuerto: string;
+  desde: string;
+  zona: string | null;
+  vuelos: SalidaPanel[];
+  ms: number;
+  desdeCache: boolean;
+  sql: string;
+}
+
+export interface RespuestaMapa {
+  /** [iata, ciudad, latitud, longitud, salidas, llegadas] */
+  aeropuertos: [string, string, number, number, number, number][];
+  /** [origen, destino, vuelos] */
+  rutas: [string, string, number][];
+  ms: number;
+  desdeCache: boolean;
+  sql: { aeropuertos: string; rutas: string };
+}
+
+export interface ItinerarioEscala {
+  destino: string;
+  tramos: number;
+  vuelos: string[];
+  duracion_min: number;
+  escala: string | null;
+}
+
+export interface RespuestaEscalas {
+  origen: string;
+  dia: string;
+  itinerarios: ItinerarioEscala[];
+  ms: number;
+  desdeCache: boolean;
+}

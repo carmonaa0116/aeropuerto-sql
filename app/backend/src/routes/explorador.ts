@@ -153,12 +153,15 @@ rutasExplorador.post('/:tabla/plan', async (req, res) => {
 });
 
 /** Etiquetas que necesitan otra tabla (SQL fijo, sin datos del navegador salvo el ? de buscar) */
-const ETIQUETA_ESPECIAL: Record<string, { nombre: string; expr: string; buscar: string }> = {
+const ETIQUETA_ESPECIAL: Record<string, { nombre: string; expr: string; buscar: string; buscarPar: string }> = {
   ruta: {
     nombre: 'origen → destino (IATA)',
     expr: `CONCAT((SELECT a.codigo_iata FROM aeropuerto a WHERE a.id_aeropuerto = ruta.id_aeropuerto_origen), ' → ',
               (SELECT a.codigo_iata FROM aeropuerto a WHERE a.id_aeropuerto = ruta.id_aeropuerto_destino))`,
     buscar: `id_aeropuerto_origen IN (SELECT id_aeropuerto FROM aeropuerto WHERE codigo_iata LIKE ? ESCAPE '!')`,
+    // "JFK LAX", "JFK-LAX" o "JFK → LA": origen exacto y destino que empieza por...
+    buscarPar: `(id_aeropuerto_origen IN (SELECT id_aeropuerto FROM aeropuerto WHERE codigo_iata = ?)
+        AND id_aeropuerto_destino IN (SELECT id_aeropuerto FROM aeropuerto WHERE codigo_iata LIKE ? ESCAPE '!'))`,
   },
 };
 
@@ -204,7 +207,11 @@ rutasExplorador.get('/:tabla/fk/:columna', async (req, res) => {
       conds.push(`${mysql.escapeId(e)} LIKE ? ESCAPE '!'`);
       valores.push(`${escaparLike(b)}%`);
     }
-    if (especial && /^[A-Za-z0-9]{1,3}$/.test(b)) {
+    const par = /^([A-Za-z0-9]{3})\s*(?:[-–>→\s]|->)\s*([A-Za-z0-9]{1,3})$/.exec(b);
+    if (especial && par) {
+      conds.push(especial.buscarPar);
+      valores.push(par[1].toUpperCase(), `${escaparLike(par[2].toUpperCase())}%`);
+    } else if (especial && /^[A-Za-z0-9]{1,3}$/.test(b)) {
       conds.push(especial.buscar);
       valores.push(`${escaparLike(b.toUpperCase())}%`);
     }

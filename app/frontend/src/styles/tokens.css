@@ -1,0 +1,218 @@
+/* =====================================================================
+   Tokens del sistema "cielo, nubes y aviones".
+   - Marca (fija): navy, azul, naranja. Se usan para rellenos, gráficas y
+     cifras grandes. Para TEXTO pequeño se usan las variantes "-ink", que
+     sí cumplen AA (>= 4,5:1) sobre el cristal en cualquier tramo del cielo.
+   - Los nombres antiguos (--surface, --text-1, --accent, --series-n...) se
+     conservan: las páginas y las gráficas (useColores) los siguen leyendo.
+   ===================================================================== */
+:root {
+  color-scheme: light;
+
+  /* --- marca --- */
+  --navy: #0d2a4a;
+  --azul: #2f7fd0;
+  --naranja: #d9481a;
+  --azul-ink: #1a5598;      /* texto pequeño en azul: 5,6:1 sobre cristal */
+  --naranja-ink: #a8350e;   /* kickers y avisos en texto: 4,9:1 sobre cristal */
+  --azul-boton: #1d6fc2;    /* fondo de botón con texto blanco: 5,1:1 */
+  --naranja-boton: #c4410f; /* fondo de botón con texto blanco: 5,1:1 */
+
+  /* --- texto --- */
+  --text-1: var(--navy);
+  --text-2: #2f4f72;
+  --text-muted: #40607f;
+  --text-2-superficie: #2f4f72;
+  --text-muted-superficie: #40607f;
+  --en-cielo: var(--navy);  /* texto que va directamente sobre el cielo */
+  --en-cielo-2: #16365a;    /* secundario sobre el cielo: 5,4:1 en el peor tramo */
+  --en-cielo-3: #1b3b60;    /* terciario sobre el cielo: 5,0:1 en el peor tramo */
+
+  /* --- superficies --- */
+  --cristal: rgba(255, 255, 255, 0.62);
+  --cristal-denso: rgba(255, 255, 255, 0.88);   /* tablas, gráficas, SQL */
+  --cristal-borde: rgba(255, 255, 255, 0.8);
+  --cristal-blur: blur(16px) saturate(1.3);
+  --page: rgba(255, 255, 255, 0.9);             /* fondo de campos de formulario */
+  --surface: var(--cristal-denso);
+  --surface-2: #edf3fa;                          /* opaco: cabeceras fijas, hover */
+  --border: rgba(13, 42, 74, 0.12);
+  --linea-discontinua: rgba(13, 42, 74, 0.18);
+
+  /* --- acento y foco --- */
+  --accent: var(--azul-boton);
+  --accent-ink: var(--azul-ink);
+  --focus: var(--azul);
+
+  /* --- gráficas --- */
+  --grid: rgba(13, 42, 74, 0.1);
+  --axis: rgba(13, 42, 74, 0.28);
+  --bar-neutral: #9db6d3;
+  --series-1: #2f7fd0;
+  --series-2: #d9481a;
+  --series-3: #1a9e74;
+  --series-4: #e09a00;
+  --ord-1: #0d2a4a;
+  --ord-2: #1d5fa8;
+  --ord-3: #4f95dc;
+  --ord-4: #9cc6ef;
+
+  /* --- estados --- */
+  --ok: #0b6b2c;
+  --ok-bg: #e3f4e8;
+  --warn-ink: #7a4d00;
+  --warn-bg: #fff2d6;
+  --error: #b42828;
+  --error-bg: #fde9e7;
+  --st-ok: #16a34a;
+  --st-warn: #f2a900;
+  --st-error: #d03b3b;
+  --st-info: #2f7fd0;
+
+  /* --- SQL --- */
+  --sql-kw: #1a5598;
+  --sql-str: #8a4b00;
+  --sql-num: #6250d6;
+  --sql-com: #5b7591;
+  --codigo-fondo: rgba(244, 248, 253, 0.94);
+
+  /* --- forma --- */
+  --r-sm: 10px;
+  --radius: 16px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+  --sombra: 0 22px 44px -18px rgba(30, 70, 120, 0.32);
+  --sombra-sm: 0 8px 20px -10px rgba(30, 70, 120, 0.3);
+  --sombra-flotante: 0 18px 40px -16px rgba(30, 70, 120, 0.45);
+
+  /* --- espaciado --- */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 24px;
+  --e-6: 32px;
+  --e-7: 48px;
+
+  /* --- tipografía --- */
+  --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: var(--sans);
+  --mono: ui-monospace, 'Cascadia Code', 'Consolas', 'SFMono-Regular', Menlo, monospace;
+
+  /* --- movimiento --- */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-curtain: cubic-bezier(0.65, 0, 0.25, 1);
+  --ease-cielo: cubic-bezier(0.6, 0, 0.2, 1);
+  --t-1: 200ms;
+  --t-2: 400ms;
+  --t-3: 900ms;
+  --t-4: 2000ms;
+
+  /* --- cielo (día) --- */
+  --cielo: linear-gradient(180deg, #6fb2e6 0%, #a9d3f2 14%, #d6ebf9 28%, #f2f8fd 44%, #fdf0e4 58%, #e6e9f9 74%, #c4d8f2 88%, #a6c6ee 100%);
+  --cielo-base: #bfe0f6;
+}
+
+/* ---------------------------------------------------------------------
+   Vuelo nocturno
+   --------------------------------------------------------------------- */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --azul-ink: #9ccaf6;
+  --naranja: #f2a541;       /* el acento naranja pasa a ámbar */
+  --naranja-ink: #f5b45c;
+  --azul-boton: #2f7fd0;
+  --naranja-boton: #c4410f;
+
+  --text-1: #e8eef7;
+  --text-2: #b8c7dc;
+  --text-muted: #9db0c9;
+  --text-2-superficie: #b8c7dc;
+  --text-muted-superficie: #9db0c9;
+  --en-cielo: #e8eef7;
+  --en-cielo-2: #b8c7dc;
+  --en-cielo-3: #9db0c9;
+
+  --cristal: rgba(14, 28, 52, 0.6);
+  --cristal-denso: rgba(14, 28, 52, 0.9);
+  --cristal-borde: rgba(160, 190, 230, 0.18);
+  --page: rgba(8, 18, 36, 0.85);
+  --surface-2: #172a47;
+  --border: rgba(160, 190, 230, 0.16);
+  --linea-discontinua: rgba(160, 190, 230, 0.22);
+
+  --accent: #4f95dc;
+  --focus: #6aa8ec;
+
+  --grid: rgba(160, 190, 230, 0.12);
+  --axis: rgba(160, 190, 230, 0.32);
+  --bar-neutral: #4b6283;
+  --series-1: #5aa0ea;
+  --series-2: #f2a541;
+  --series-3: #2fbf8f;
+  --series-4: #e8c64a;
+  --ord-1: #cfe3fa;
+  --ord-2: #8dbcf0;
+  --ord-3: #4f8fd6;
+  --ord-4: #2c5f9e;
+
+  --ok: #4ade80;
+  --ok-bg: #12301f;
+  --warn-ink: #f5c25c;
+  --warn-bg: #352a10;
+  --error: #ff8a8a;
+  --error-bg: #3a1717;
+  --st-info: #5aa0ea;
+
+  --sql-kw: #9ccaf6;
+  --sql-str: #f0b46b;
+  --sql-num: #b4acf2;
+  --sql-com: #8aa0bd;
+  --codigo-fondo: rgba(6, 14, 30, 0.9);
+
+  --sombra: 0 22px 44px -18px rgba(0, 0, 0, 0.6);
+  --sombra-sm: 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+  --sombra-flotante: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+
+  --cielo: linear-gradient(180deg, #0a1230 0%, #111d44 16%, #1b2858 34%, #26265a 52%, #2b2a63 62%, #1a2650 80%, #0e1838 100%);
+  --cielo-base: #0f1a3a;
+}
+
+/* Más contraste a petición del sistema: cristal casi opaco y bordes marcados */
+@media (prefers-contrast: more) {
+  :root {
+    --cristal: rgba(255, 255, 255, 0.92);
+    --cristal-denso: #ffffff;
+    --border: rgba(13, 42, 74, 0.35);
+    --text-2: #1d3a5a;
+    --text-muted: #2f4f72;
+    --text-2-superficie: #1d3a5a;
+    --text-muted-superficie: #2f4f72;
+  }
+  :root[data-theme='dark'] {
+    --cristal: rgba(10, 20, 40, 0.94);
+    --cristal-denso: #0a1428;
+    --border: rgba(200, 220, 245, 0.4);
+    --text-2: #d6e1ef;
+    --text-muted: #c3d0e2;
+    --text-2-superficie: #d6e1ef;
+    --text-muted-superficie: #c3d0e2;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Calidad "ligera": sin backdrop-filter (el blur se recalcula en cada
+   fotograma porque las nubes de detrás se mueven). Se activa sola si el
+   equipo no llega a ~48 fps (ver cielo/calidad.ts), si el sistema pide
+   menos transparencia, o a mano: localStorage 'aeropuerto.calidad' = 'ligera' | 'alta'.
+   --------------------------------------------------------------------- */
+:root[data-calidad='ligera'] { --cristal: rgba(255, 255, 255, 0.8); --cristal-blur: none; }
+:root[data-calidad='ligera'][data-theme='dark'] { --cristal: rgba(14, 28, 52, 0.84); }
+:root[data-calidad='ligera'] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --cristal: rgba(255, 255, 255, 0.86); --cristal-blur: none; }
+  :root[data-theme='dark'] { --cristal: rgba(14, 28, 52, 0.88); }
+  * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}

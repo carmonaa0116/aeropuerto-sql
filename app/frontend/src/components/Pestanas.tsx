@@ -1,11 +1,11 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface Pestana {
   id: string;
   etiqueta: string;
 }
 
-/** Pestañas accesibles (role=tablist, flechas izquierda/derecha). */
+/** Pestañas accesibles (role=tablist, flechas izquierda/derecha) con indicador deslizante. */
 export function Pestanas({
   pestanas,
   activa,
@@ -18,7 +18,24 @@ export function Pestanas({
   children: ReactNode;
 }) {
   const base = useId();
+  const lista = useRef<HTMLDivElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
+
+  // El indicador se mide sobre el botón activo y se recoloca si cambia el tamaño
+  useLayoutEffect(() => {
+    const medir = () => {
+      const i = pestanas.findIndex((p) => p.id === activa);
+      const b = refs.current[i];
+      if (b) setInd({ x: b.offsetLeft, w: b.offsetWidth });
+    };
+    medir();
+    const el = lista.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activa, pestanas]);
 
   const tecla = (e: KeyboardEvent, i: number) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -29,7 +46,14 @@ export function Pestanas({
 
   return (
     <div>
-      <div className="pestanas" role="tablist">
+      <div className="pestanas" role="tablist" ref={lista}>
+        {ind && (
+          <span
+            className="pestanas-indicador"
+            aria-hidden="true"
+            style={{ transform: `translateX(${ind.x}px)`, width: ind.w }}
+          />
+        )}
         {pestanas.map((p, i) => (
           <button
             key={p.id}

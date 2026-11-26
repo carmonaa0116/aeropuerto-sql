@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { enviarJson, ErrorApi, getJson } from '../api/cliente';
 import type {
   ColumnaExpl,
+  ErrorTraducido,
   FilaCrud,
   ModoEscritura,
   ResultadoEscritura,
@@ -174,6 +175,29 @@ function TablaFila({ fila, resaltar }: { fila: Record<string, unknown>; resaltar
   );
 }
 
+/** Error de MySQL tal cual + explicación + código del trigger/restricción que lo lanza */
+export function CalloutError({ error }: { error: ErrorTraducido }) {
+  return (
+    <div className="callout st-error">
+      <div>
+        <strong>Error {error.errno}</strong>
+        {error.estadoSql && <span className="muted"> · SQLSTATE {error.estadoSql}</span>}
+      </div>
+      <code className="crud-mensaje">{error.mensaje}</code>
+      <p style={{ margin: '6px 0 0' }}>{error.explicacion}</p>
+      {error.origen?.sql && (
+        <details style={{ marginTop: 6 }}>
+          <summary>
+            Ver <code>{error.origen.nombre}</code>
+            {error.origen.archivo && <span className="muted"> ({error.origen.archivo})</span>}
+          </summary>
+          <SqlBloque variantes={[{ id: 'origen', etiqueta: error.origen.nombre, sql: error.origen.sql }]} />
+        </details>
+      )}
+    </div>
+  );
+}
+
 export function ResultadoCrud({ r }: { r: ResultadoEscritura }) {
   const simulado = r.final === 'ROLLBACK';
   const verbo = { insertar: 'INSERT', actualizar: 'UPDATE', borrar: 'DELETE' }[r.operacion];
@@ -191,25 +215,7 @@ export function ResultadoCrud({ r }: { r: ResultadoEscritura }) {
         <span className="muted">{ms(r.ms)} en total</span>
       </div>
 
-      {r.error && (
-        <div className="callout st-error">
-          <div>
-            <strong>Error {r.error.errno}</strong>
-            {r.error.estadoSql && <span className="muted"> · SQLSTATE {r.error.estadoSql}</span>}
-          </div>
-          <code className="crud-mensaje">{r.error.mensaje}</code>
-          <p style={{ margin: '6px 0 0' }}>{r.error.explicacion}</p>
-          {r.error.origen?.sql && (
-            <details style={{ marginTop: 6 }}>
-              <summary>
-                Ver <code>{r.error.origen.nombre}</code>
-                {r.error.origen.archivo && <span className="muted"> ({r.error.origen.archivo})</span>}
-              </summary>
-              <SqlBloque variantes={[{ id: 'origen', etiqueta: r.error.origen.nombre, sql: r.error.origen.sql }]} />
-            </details>
-          )}
-        </div>
-      )}
+      {r.error && <CalloutError error={r.error} />}
 
       {r.resultado === 'ok' && r.operacion === 'insertar' && r.despues && (
         <>
@@ -282,16 +288,26 @@ export function ResultadoCrud({ r }: { r: ResultadoEscritura }) {
 // ------------------------------------------------------------------
 // Selector simular / confirmar
 // ------------------------------------------------------------------
-function SelectorModo({ modo, setModo, operacion }: { modo: ModoEscritura; setModo: (m: ModoEscritura) => void; operacion: string }) {
+export function SelectorModo({
+  modo,
+  setModo,
+  operacion,
+  nombre = 'modo',
+}: {
+  modo: ModoEscritura;
+  setModo: (m: ModoEscritura) => void;
+  operacion: string;
+  nombre?: string;
+}) {
   return (
     <fieldset className="crud-modo">
       <legend>Modo</legend>
       <label>
-        <input type="radio" name="modo" value="simular" checked={modo === 'simular'} onChange={() => setModo('simular')} />{' '}
+        <input type="radio" name={nombre} value="simular" checked={modo === 'simular'} onChange={() => setModo('simular')} />{' '}
         <strong>Simular</strong> <span className="muted">— ejecuta el {operacion} y hace ROLLBACK: ves el error o la fila, sin guardar</span>
       </label>
       <label>
-        <input type="radio" name="modo" value="confirmar" checked={modo === 'confirmar'} onChange={() => setModo('confirmar')} />{' '}
+        <input type="radio" name={nombre} value="confirmar" checked={modo === 'confirmar'} onChange={() => setModo('confirmar')} />{' '}
         <strong>Confirmar</strong> <span className="muted">— COMMIT: modifica los datos reales</span>
       </label>
     </fieldset>

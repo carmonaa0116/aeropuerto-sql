@@ -59,7 +59,7 @@ export async function infoServidor(): Promise<InfoServidor> {
   return info;
 }
 
-async function sqlLimiteTiempo(ms: number): Promise<string> {
+export async function sqlLimiteTiempo(ms: number): Promise<string> {
   const { esMariaDB } = await infoServidor();
   const n = Math.max(1, Math.round(ms));
   // MySQL: max_execution_time en ms (solo afecta a SELECT). MariaDB: max_statement_time en s.

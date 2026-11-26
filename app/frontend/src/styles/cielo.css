@@ -1,0 +1,66 @@
+/* =====================================================================
+   Motor de fondo <Sky/>: cielo, nubes procedurales, parallax y aviones.
+   Toda la decoración es aria-hidden y pointer-events:none.
+   Solo se animan transform y opacity.
+   ===================================================================== */
+.cielo, .cielo-frente {
+  position: fixed; inset: 0; overflow: hidden; pointer-events: none;
+  contain: strict;
+}
+.cielo { z-index: 0; }
+.cielo-frente { z-index: 30; }
+
+/* El degradado mide 4,4 pantallas; cada página está a una "altitud" (0..1) distinta.
+   Se mueve con transform (no con background-position): solo compone, no repinta. */
+.cielo-gradiente {
+  position: absolute; left: 0; right: 0; top: 0; height: 440%;
+  background: var(--cielo);
+  will-change: transform;
+  transform: translate3d(0, calc(var(--altitud, 0) * -340vh), 0);
+  transition: transform var(--t-4) var(--ease-cielo);
+}
+/* En la presentación lo mueve el scroll fotograma a fotograma */
+.cielo-gradiente.por-scroll { transition: none; }
+
+.capa { position: absolute; left: 0; top: 0; width: 100%; height: 100%; will-change: transform; }
+.capa.ancha { width: 340vw; }
+
+/* nube: contenedor posicionado + imagen con balanceo lento */
+.nube { position: absolute; will-change: transform; }
+.nube img {
+  display: block; width: 100%; height: auto; user-select: none;
+  animation: balanceo var(--sd, 18s) ease-in-out infinite alternate;
+  animation-delay: var(--dl, 0s);
+}
+.nube.volteada img { transform: scaleX(-1); }
+@keyframes balanceo { from { translate: -1.4vw 0; } to { translate: 1.4vw .8vh; } }
+
+/* avión de perfil: flotación, sombra y dos estelas */
+.avion { position: absolute; will-change: transform; }
+.avion-cuerpo { position: relative; animation: flotar var(--bd, 7s) ease-in-out infinite alternate; }
+@keyframes flotar {
+  from { transform: translateY(-1vh) rotate(-1.4deg); }
+  to { transform: translateY(1vh) rotate(1.1deg); }
+}
+.avion svg { display: block; width: 100%; height: auto; overflow: visible; }
+.avion .sombra-avion { filter: drop-shadow(0 1.4vw 1.4vw rgba(30, 70, 120, .22)); }
+.estela {
+  position: absolute; right: 97%; top: 46%; width: 80%; height: 2.2%; min-height: 3px; border-radius: 9px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .9));
+  filter: blur(1.5px);
+}
+.estela.e2 { top: 62%; width: 55%; opacity: .7; }
+/* hacia la izquierda: se voltea el avión entero (estelas incluidas) */
+.avion.izquierda .avion-cuerpo { scale: -1 1; }
+
+/* Noche: estelas tenues */
+:root[data-theme='dark'] .estela { background: linear-gradient(90deg, rgba(190, 210, 240, 0), rgba(190, 210, 240, .45)); }
+:root[data-theme='dark'] .avion .sombra-avion { filter: drop-shadow(0 1vw 1.2vw rgba(0, 0, 0, .45)); }
+
+/* Pestaña oculta: todo quieto */
+.cielo.pausado *, .cielo-frente.pausado * { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nube img, .avion-cuerpo { animation: none; }
+  .cielo-gradiente { transition: none; }
+}
