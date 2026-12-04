@@ -146,7 +146,7 @@ function seleccionInicial(t: RespuestaTripulacion): Seleccion {
 
 function AsistentePasos({ catalogo, alEscribir, alCambiarRuta }: { catalogo: CatalogoAsistente; alEscribir: () => void; alCambiarRuta: (id: string, salida: string, aerolineas: RespuestaRuta | null) => void }) {
   const [idRuta, setIdRuta] = useState('');
-  const [salida, setSalida] = useState('2026-01-15T14:00');
+  const [salida, setSalida] = useState('2026-01-08T14:00');
   const [llegada, setLlegada] = useState('');
   const [aerolinea, setAerolinea] = useState<number | null>(null);
   const [aeronave, setAeronave] = useState<number | null>(null);
@@ -1148,7 +1148,7 @@ export function Asistente() {
     queryFn: ({ signal }) => getJson<CatalogoAsistente>('/api/asistente', signal),
     staleTime: 5 * 60_000,
   });
-  const [ruta, setRuta] = useState<{ id: string; salida: string; info: RespuestaRuta | null }>({ id: '', salida: '2026-01-15T14:00', info: null });
+  const [ruta, setRuta] = useState<{ id: string; salida: string; info: RespuestaRuta | null }>({ id: '', salida: '2026-01-08T14:00', info: null });
 
   // Tras un COMMIT: la lista de creados y todo lo que lee vuelo o tripulacion_vuelo
   const alEscribir = () => {

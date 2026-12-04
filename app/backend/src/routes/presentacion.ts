@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { ejecutarLectura } from '../db.js';
-import { consultas, DIA_MAX, DIA_MIN } from '../queries/registro.js';
+import { consultas, DIA_DEFECTO, DIA_MAX, DIA_MIN } from '../queries/registro.js';
 import { conCache } from '../services/cache.js';
 import { senalCliente } from './consultas.js';
 
@@ -42,7 +42,7 @@ WHERE ao.codigo_iata = ?
 ORDER BY v.salida_prevista, v.numero_vuelo
 LIMIT ?`;
 
-// Por defecto: Atlanta (el aeropuerto con más salidas) el 15-01-2026 desde las 08:00 de Atlanta
+// Por defecto: Atlanta (el aeropuerto con más salidas) el 15-01-2026 (DIA_DEFECTO) desde las 08:00 de Atlanta
 // (13:00 UTC). Es el mismo aeropuerto y día que usa Q06 por defecto.
 const esquemaSalidas = z
   .object({
@@ -51,7 +51,7 @@ const esquemaSalidas = z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, 'Formato AAAA-MM-DD HH:MM (UTC)')
       .refine((d) => d.slice(0, 10) >= DIA_MIN && d.slice(0, 10) <= DIA_MAX, `Entre ${DIA_MIN} y ${DIA_MAX}`)
-      .default('2026-01-15 13:00'),
+      .default(`${DIA_DEFECTO} 13:00`),
     limite: z.coerce.number().int().min(8).max(96).default(48),
   })
   .strict();

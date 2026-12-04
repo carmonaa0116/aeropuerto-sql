@@ -14,14 +14,19 @@ import { rutasCrud } from './routes/crud.js';
 import { rutasAsistente } from './routes/asistente.js';
 import { rutasPresentacion } from './routes/presentacion.js';
 import { manejadorErrores } from './middleware/errores.js';
+import { limitePeticiones, soloLectura } from './middleware/demo.js';
 
 export function crearApp() {
   const app = express();
   app.disable('x-powered-by');
+  // Detrás del proxy de Railway: la IP real del visitante llega en X-Forwarded-For
+  if (config.HOST !== '127.0.0.1') app.set('trust proxy', 1);
   app.use(helmet());
-  // En desarrollo Vite hace de proxy (mismo origen); CORS solo admite el frontend local
+  // En desarrollo Vite hace de proxy (mismo origen); CORS solo admite los orígenes de FRONTEND_ORIGIN
   app.use(cors({ origin: config.FRONTEND_ORIGIN }));
   app.use(express.json({ limit: '100kb' }));
+  app.use('/api', limitePeticiones());
+  app.use('/api', soloLectura);
 
   // Log mínimo: método, ruta, estado y tiempo (sin parámetros ni datos)
   app.use((req, res, next) => {

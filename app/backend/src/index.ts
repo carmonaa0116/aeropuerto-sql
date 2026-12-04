@@ -2,12 +2,16 @@ import { config } from './config.js';
 import { crearApp } from './app.js';
 import { cerrarPools, infoServidor } from './db.js';
 import { comprobarCordura } from './services/cordura.js';
+import { esMuestra } from './queries/registro.js';
 
 const app = crearApp();
 
-// Solo 127.0.0.1: la API no es accesible desde otros equipos de la red
-const servidor = app.listen(config.PORT, '127.0.0.1', () => {
-  console.log(`[api] Escuchando en http://127.0.0.1:${config.PORT}`);
+// Por defecto solo 127.0.0.1: la API no es accesible desde otros equipos de la red.
+// En Railway HOST=0.0.0.0 (ver docs/despliegue.md).
+const servidor = app.listen(config.PORT, config.HOST, () => {
+  console.log(`[api] Escuchando en http://${config.HOST}:${config.PORT}`);
+  if (config.SOLO_LECTURA) console.log('[api] Modo SOLO_LECTURA: el CRUD y el asistente solo simulan');
+  if (esMuestra()) console.log(`[api] Muestra de la base de datos con vuelos hasta el ${config.DATOS_HASTA}`);
   void arranque();
 });
 
@@ -15,6 +19,7 @@ async function arranque() {
   try {
     const info = await infoServidor();
     console.log(`[db] Conectado como ${config.DB_RO_USER} a ${info.version} (${config.DB_HOST}:${config.DB_PORT}/${config.DB_NAME})`);
+    if (esMuestra()) return; // la muestra online no tiene las cifras completas del proyecto
     const dif = await comprobarCordura();
     if (dif.length === 0) {
       console.log('[cordura] Los recuentos coinciden con las cifras del proyecto');

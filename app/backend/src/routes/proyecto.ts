@@ -7,6 +7,7 @@ import { conCache, invalidar } from '../services/cache.js';
 import { CIFRAS_REFERENCIA } from '../services/cordura.js';
 import { leerDoc } from '../services/markdown.js';
 import { BLOQUE_DE, BLOQUES, TABLAS } from '../services/tablas.js';
+import { DIA_MAX, esMuestra } from '../queries/registro.js';
 import { senalCliente } from './consultas.js';
 
 export const rutasProyecto = Router();
@@ -85,6 +86,8 @@ rutasProyecto.get('/cifras', async (req, res) => {
     },
     medido: valor.medido,
     desdeCache,
+    // Versión online: las cifras de referencia son las de la base completa, no las de la muestra
+    muestra: esMuestra() ? { hasta: DIA_MAX } : null,
     sql: { recuento: SQL_RECUENTO, estructura: SQL_ESTRUCTURA, rango: SQL_RANGO },
   });
 });

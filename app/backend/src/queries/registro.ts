@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { config } from '../config.js';
 import { QUERIES_DIR } from '../paths.js';
 
 /**
@@ -11,8 +12,14 @@ import { QUERIES_DIR } from '../paths.js';
 
 // Rango de datos: BTS de enero de 2026 en UTC. El 31-12-2025 y el 01-02-2026 son
 // días parciales (horas UTC que caen fuera de enero), por eso se limita a enero.
+// La versión online es una muestra (sql/90_reducir_para_demo.sql): DATOS_HASTA marca su último día.
 export const DIA_MIN = '2026-01-01';
-export const DIA_MAX = '2026-01-31';
+export const DIA_MAX_COMPLETO = '2026-01-31';
+export const DIA_MAX = config.DATOS_HASTA;
+/** true si la base de datos es la muestra reducida de la versión online */
+export const esMuestra = () => DIA_MAX < DIA_MAX_COMPLETO;
+/** Día por defecto de Q06 y del panel de salidas: el 15 si existe; si no, el jueves 8 */
+export const DIA_DEFECTO = DIA_MAX >= '2026-01-15' ? '2026-01-15' : DIA_MAX >= '2026-01-08' ? '2026-01-08' : DIA_MAX;
 
 const fecha = z
   .string()
@@ -138,7 +145,7 @@ const definiciones: Omit<DefConsulta, 'sql'>[] = [
     numero: 'Q06',
     parametros: [
       { nombre: 'aeropuerto', etiqueta: 'Aeropuerto de salida (IATA)', tipo: 'aeropuerto', defecto: 'ATL' },
-      { nombre: 'dia', etiqueta: 'Día (UTC)', tipo: 'fecha', defecto: '2026-01-15', min: DIA_MIN, max: DIA_MAX },
+      { nombre: 'dia', etiqueta: 'Día (UTC)', tipo: 'fecha', defecto: DIA_DEFECTO, min: DIA_MIN, max: DIA_MAX },
     ],
     esquema: z
       .object({
@@ -148,7 +155,7 @@ const definiciones: Omit<DefConsulta, 'sql'>[] = [
           .toUpperCase()
           .regex(/^[A-Z0-9]{3}$/, 'Código IATA de 3 caracteres')
           .default('ATL'),
-        dia: fecha.default('2026-01-15'),
+        dia: fecha.default(DIA_DEFECTO),
       })
       .strict(),
     valores: (p) => [p.aeropuerto as Valor, `${p.dia} 00:00:00`, `${diaSiguiente(String(p.dia))} 00:00:00`],

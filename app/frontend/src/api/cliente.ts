@@ -1,3 +1,13 @@
+/**
+ * Dirección de la API. En local va vacía: /api la reenvía Vite al backend (mismo origen).
+ * En la versión online (Vercel) es la URL pública del backend en Railway (VITE_API_URL).
+ */
+export const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
+const SIN_CONEXION = API_BASE
+  ? 'No se puede contactar con la API. Si llevaba un rato sin visitas, el servidor tarda unos segundos en despertar: vuelve a intentarlo.'
+  : 'No se puede contactar con la API. ¿Está arrancado el backend (npm run dev)?';
+
 export interface DetalleError {
   campo: string;
   mensaje: string;
@@ -18,10 +28,10 @@ export class ErrorApi extends Error {
 export async function getJson<T>(ruta: string, signal?: AbortSignal): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(ruta, { signal, headers: { Accept: 'application/json' } });
+    r = await fetch(API_BASE + ruta, { signal, headers: { Accept: 'application/json' } });
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e;
-    throw new ErrorApi('No se puede contactar con la API. ¿Está arrancado el backend (npm run dev)?', 0);
+    throw new ErrorApi(SIN_CONEXION, 0);
   }
   const cuerpo = await r.json().catch(() => null);
   if (!r.ok) {
@@ -35,7 +45,7 @@ export async function getJson<T>(ruta: string, signal?: AbortSignal): Promise<T>
 export async function postJson<T>(ruta: string, signal?: AbortSignal, envio?: unknown): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(ruta, {
+    r = await fetch(API_BASE + ruta, {
       method: 'POST',
       signal,
       headers: envio === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -43,7 +53,7 @@ export async function postJson<T>(ruta: string, signal?: AbortSignal, envio?: un
     });
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e;
-    throw new ErrorApi('No se puede contactar con la API. ¿Está arrancado el backend (npm run dev)?', 0);
+    throw new ErrorApi(SIN_CONEXION, 0);
   }
   const cuerpo = await r.json().catch(() => null);
   if (!r.ok) {
@@ -57,13 +67,13 @@ export async function postJson<T>(ruta: string, signal?: AbortSignal, envio?: un
 export async function enviarJson<T>(metodo: 'POST' | 'PATCH' | 'DELETE', ruta: string, envio: unknown): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(ruta, {
+    r = await fetch(API_BASE + ruta, {
       method: metodo,
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(envio),
     });
   } catch {
-    throw new ErrorApi('No se puede contactar con la API. ¿Está arrancado el backend (npm run dev)?', 0);
+    throw new ErrorApi(SIN_CONEXION, 0);
   }
   const cuerpo = await r.json().catch(() => null);
   if (!r.ok) {

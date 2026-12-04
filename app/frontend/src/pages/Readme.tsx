@@ -18,7 +18,14 @@ const PIPELINE = [
   { paso: 'Triggers', det: 'sql/01–03 · tests en sql/99' },
 ];
 
-function Coincide({ ok, titulo }: { ok: boolean; titulo: string }) {
+function Coincide({ ok, titulo, muestra }: { ok: boolean; titulo: string; muestra?: RespuestaCifras['muestra'] }) {
+  // Versión online: la base de datos es una muestra, así que no coincidir es lo esperado
+  if (!ok && muestra)
+    return (
+      <span title={`${titulo}. La versión online es una muestra (vuelos hasta el ${muestra.hasta}).`}>
+        <Insignia estado="INFO" texto="muestra" />
+      </span>
+    );
   return (
     <span title={titulo}>
       <Insignia estado={ok ? 'COINCIDE' : 'DIFIERE'} texto={ok ? 'coincide' : 'difiere'} />
@@ -43,14 +50,14 @@ function Contadores({ c, recontar, recontando }: { c: RespuestaCifras; recontar:
           <div className="etq">Vuelos (BTS, enero 2026)</div>
           <div className="val">{num(vuelo.filas, 0)}</div>
           <div className="det">
-            <Coincide ok={vuelo.coincide} titulo={`Cifra del proyecto: ${num(vuelo.referencia, 0)}`} />
+            <Coincide muestra={c.muestra} ok={vuelo.coincide} titulo={`Cifra del proyecto: ${num(vuelo.referencia, 0)}`} />
           </div>
         </div>
         <div className="tile">
           <div className="etq">Filas en total</div>
           <div className="val">{num(c.totalFilas, 0)}</div>
           <div className="det">
-            <Coincide ok={c.totalFilas === c.totalReferencia} titulo={`Suma de las cifras del proyecto: ${num(c.totalReferencia, 0)}`} /> ·{' '}
+            <Coincide muestra={c.muestra} ok={c.totalFilas === c.totalReferencia} titulo={`Suma de las cifras del proyecto: ${num(c.totalReferencia, 0)}`} /> ·{' '}
             {todasCoinciden ? '21 de 21 tablas' : `${c.tablas.filter((t) => t.coincide).length} de 21 tablas`}
           </div>
         </div>
@@ -138,7 +145,7 @@ function FilasPorTabla({ c }: { c: RespuestaCifras }) {
                     <td className="n">{num(t.filas, 0)}</td>
                     <td className="n">{num(t.referencia, 0)}</td>
                     <td>
-                      <Coincide ok={t.coincide} titulo={t.coincide ? 'Igual que en el README' : 'Distinta: ¿CRUD o recarga?'} />
+                      <Coincide muestra={c.muestra} ok={t.coincide} titulo={t.coincide ? 'Igual que en el README' : 'Distinta: ¿CRUD o recarga?'} />
                     </td>
                   </tr>
                 ))}

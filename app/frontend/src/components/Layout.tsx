@@ -34,12 +34,32 @@ function EstadoConexion() {
         Sin conexión con la API o MySQL
       </span>
     );
+  const demo = salud.data.demo;
   return (
-    <span className="chip ok" title="Usuario de solo lectura app_ro">
-      {salud.data.servidor} {salud.data.version.split('-')[0]}
-    </span>
+    <>
+      <span className="chip ok" title="Usuario de solo lectura app_ro">
+        {salud.data.servidor} {salud.data.version.split('-')[0]}
+      </span>
+      {demo && (
+        <span
+          className="chip"
+          title={[
+            demo.muestra ? `Muestra de la base de datos: vuelos del ${diaCorto(demo.desde)} al ${diaCorto(demo.hasta)} de enero de 2026 (la completa tiene el mes entero).` : '',
+            demo.soloLectura ? 'Solo lectura: el CRUD y el asistente simulan con ROLLBACK, sin guardar cambios.' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          Demo online{demo.muestra ? ` · ${diaCorto(demo.desde)}-${diaCorto(demo.hasta)} ene` : ''}
+          {demo.soloLectura ? ' · solo lectura' : ''}
+        </span>
+      )}
+    </>
   );
 }
+
+/** "2026-01-11" -> "11" */
+const diaCorto = (d: string) => String(Number(d.slice(8, 10)));
 
 /**
  * Cápsula que se desliza hasta el enlace activo (aria-current="page") dentro de `cont`.

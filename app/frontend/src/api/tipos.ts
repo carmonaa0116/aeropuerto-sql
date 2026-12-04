@@ -47,6 +47,8 @@ export interface Salud {
   ok: boolean;
   servidor: string;
   version: string;
+  /** Versión online: muestra de la base de datos y/o escrituras desactivadas (null en local) */
+  demo: { soloLectura: boolean; muestra: boolean; desde: string; hasta: string } | null;
 }
 
 export interface AeropuertoOrigen {
@@ -96,6 +98,8 @@ export interface RespuestaCifras {
   ms: { recuento: number; estructura: number; rango: number };
   medido: string;
   desdeCache: boolean;
+  /** Versión online: la base de datos es una muestra; las referencias son las de la base completa */
+  muestra: { hasta: string } | null;
   sql: { recuento: string; estructura: string; rango: string };
 }
 
