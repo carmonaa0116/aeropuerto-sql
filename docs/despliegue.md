@@ -1,154 +1,186 @@
-# Despliegue online (Railway + Vercel)
+# Despliegue online gratuito (Oracle Cloud Always Free)
 
-La versión online usa **la misma app** que en local, con tres diferencias:
+Toda la app vive en **una máquina virtual gratuita de Oracle**:
 
-| | Local | Online |
-|---|---|---|
-| Base de datos | `aeropuerto` completa (597 MB, enero entero) | Muestra del 1 al 11 de enero (245 MB), por el límite de 0,5 GB del plan gratuito de Railway |
-| Escrituras | CRUD y asistente simulan y confirman | Solo simulan (transacción + `ROLLBACK`); "confirmar" devuelve 403 |
-| Límite de peticiones | No | 300 por minuto y por IP |
+- **MySQL 8.0** con la base de datos **completa** (21 tablas, triggers y procedimientos).
+- **Backend** (Express) como servicio del sistema.
+- **Frontend** (React) servido por **Caddy**, que además pone el HTTPS gratis (Let's Encrypt).
+- Dirección pública gratis con **DuckDNS**: `https://<tu-nombre>.duckdns.org`.
 
-Reparto:
-
-- **Railway**: MySQL 8.0 y el backend (Express), unidos por la red privada de Railway.
-- **Vercel**: el frontend (React + Vite), que llama al backend con `VITE_API_URL`.
-
-En el plan gratuito de Railway los servicios se duermen tras unos minutos sin visitas: la primera petición tarda unos segundos en despertarlos.
+La versión online va en **solo lectura**: el CRUD y el asistente simulan (transacción + `ROLLBACK`) pero no guardan, y hay un límite de 300 peticiones por minuto por IP. MySQL no se expone a internet: solo lo ve el backend, dentro de la máquina.
 
 ---
 
-## 0. Antes de empezar
+## Reglas para que sea 100 % gratis
 
-1. La muestra `aeropuerto_demo` ya existe en tu MySQL local (`sql/90_reducir_para_demo.sql`).
-2. Sube a GitHub los cambios de la app: `git add .`, `git commit`, `git push`.
+1. **No pulses nunca "Upgrade" ni "Pay As You Go".** Con la cuenta gratuita Oracle no puede cobrarte; la tarjeta es solo para verificar tu identidad.
+2. **Una sola máquina, `VM.Standard.A1.Flex` con 2 OCPU y 12 GB.** Si pasas de 2 OCPU / 12 GB en total, al acabar la prueba de 30 días Oracle borra las máquinas ARM.
+3. **Crea solo cosas con la etiqueta "Always Free-eligible".** Durante los primeros 30 días hay 300 $ de crédito y la consola deja crear cosas de pago; no te las cobran, pero desaparecen al acabar la prueba.
+4. **Guarda el volcado de la base de datos en tu PC.** Oracle puede **parar** las máquinas gratuitas que pasen 7 días casi sin uso (CPU, red y memoria por debajo del 20 %). Si pasa, la vuelves a arrancar desde la consola (**Instances → Start**).
 
-En PowerShell, deja preparada la ruta de MySQL para todos los comandos:
+---
+
+## 1. Crear la cuenta de Oracle
+
+1. Ve a [oracle.com/cloud/free](https://www.oracle.com/cloud/free/) → **Start for free**.
+2. **Home Region**: elige **Spain Central (Madrid)**. No se puede cambiar después y las máquinas gratuitas solo se crean en ella.
+3. Completa el registro (móvil y tarjeta para verificación). Puede aparecer una retención temporal pequeña que se devuelve.
+4. Espera el email de que la cuenta está lista y entra en la consola.
+
+## 2. Aviso de gasto (por si acaso)
+
+1. Menú ☰ → **Billing & Cost Management → Budgets → Create Budget**.
+2. **Target**: el compartimento raíz (toda la cuenta). **Amount**: `1`.
+3. Añade una **alerta** de tipo **Actual Spend**, al **100 %**, con tu email.
+
+Solo avisa (no corta nada). Si un día llega ese email, es que algo creado no es gratis: bórralo.
+
+## 3. Crear la máquina virtual
+
+Menú ☰ → **Compute → Instances → Create instance**:
+
+| Campo | Valor |
+|---|---|
+| Name | `aeropuerto` |
+| Image | **Change image → Ubuntu → Canonical Ubuntu 24.04** (la normal, no "Minimal") |
+| Shape | **Change shape → Ampere → VM.Standard.A1.Flex**, **2 OCPUs**, **12 GB** de memoria |
+| Networking | **Create new virtual cloud network** + **Create new public subnet**, con **Automatically assign public IPv4 address** activado |
+| Add SSH keys | **Generate a key pair for me** → **Download private key** (guárdala, no se puede volver a descargar) |
+| Boot volume | Déjalo por defecto (50 GB; el límite gratuito es 200 GB) |
+
+Pulsa **Create** y espera a que pase a **Running**. Apunta la **Public IP address**.
+
+Si sale **"Out of host capacity"**: no quedan máquinas gratuitas libres en ese momento. Prueba otro **Availability domain** en el mismo formulario o vuelve a intentarlo más tarde (a veces lleva varios intentos).
+
+## 4. Abrir los puertos web (80 y 443) en Oracle
+
+En la página de la instancia: enlace de la **Subnet** → pestaña **Security** → **Default Security List** → **Security rules** → **Add Ingress Rules**. Crea dos reglas:
+
+| Source CIDR | IP Protocol | Destination Port Range |
+|---|---|---|
+| `0.0.0.0/0` | TCP | `80` |
+| `0.0.0.0/0` | TCP | `443` |
+
+(El cortafuegos interno de la máquina lo abre el script del paso 8.)
+
+## 5. Dirección gratis con DuckDNS
+
+1. Entra en [duckdns.org](https://www.duckdns.org) con tu cuenta de GitHub.
+2. Crea un subdominio, por ejemplo `aeropuerto-alejandro`.
+3. En **current ip** pega la IP pública de la máquina y pulsa **update ip**.
+
+Tu web será `https://aeropuerto-alejandro.duckdns.org`.
+
+## 6. Subir los cambios a GitHub
+
+En tu PC, en la carpeta del proyecto:
+
+```powershell
+git add .
+git commit -m "App: despliegue en Oracle Cloud"
+git push
+```
+
+El script del paso 8 descarga la app desde GitHub, así que tiene que estar subida.
+
+## 7. Clave SSH y volcado de la base de datos (en tu PC)
 
 ```powershell
 $bin = "C:\Program Files\MySQL\MySQL Server 8.0\bin"
+$ip  = "123.45.67.89"                              # IP pública de la máquina
+$key = "$HOME\.ssh\oracle_aeropuerto.key"
+
+# Clave SSH: moverla y dejarla solo para tu usuario (si no, ssh la rechaza)
+New-Item -ItemType Directory -Force "$HOME\.ssh" | Out-Null
+Move-Item "$HOME\Downloads\ssh-key-*.key" $key
+icacls $key /inheritance:r
+icacls $key /grant:r "$($env:USERNAME):(R)"
+
+# Volcado completo: datos, triggers, procedimientos y resultados de la verificación
+& "$bin\mysqldump.exe" -u root -p --single-transaction --routines --triggers --set-gtid-purged=OFF --databases aeropuerto aeropuerto_verif --result-file="$HOME\Desktop\aeropuerto_completo.sql"
+
+# Comprimir y subir a la máquina (la primera vez ssh pregunta si confías en ella: escribe yes)
+cd "$HOME\Desktop"
+tar -czf aeropuerto_completo.tar.gz aeropuerto_completo.sql
+scp -i $key aeropuerto_completo.tar.gz "ubuntu@${ip}:~"
 ```
 
-## 1. MySQL en Railway
-
-1. Entra en [railway.com](https://railway.com) con tu cuenta de GitHub.
-2. **New Project → Database → MySQL**.
-3. En el servicio **MySQL → Settings**:
-   - **Source Image**: cámbiala a `mysql:8.0` (la plantilla trae una 9.x; tu proyecto es MySQL 8).
-   - **Custom Start Command**: deja el de la plantilla y añade el último parámetro (registro de rehacer de 32 MB en vez de 100 MB, para ahorrar disco):
-
-     ```
-     docker-entrypoint.sh mysqld --innodb-use-native-aio=0 --disable-log-bin --performance_schema=0 --innodb-redo-log-capacity=33554432
-     ```
-4. Despliega los cambios. Como la plantilla ya arrancó una vez con la 9.x, MySQL 8.0 no puede abrir ese volumen (no se puede bajar de versión): en el volumen del servicio usa **Wipe Volume** (todavía está vacío) para que la 8.0 lo cree de cero. Espera a que el servicio esté en verde y en sus logs salga `ready for connections` con versión 8.0.
-5. En **MySQL → Connect → Public Network** apunta el host (`xxxx.proxy.rlwy.net`), el puerto y la contraseña de root (variable `MYSQL_ROOT_PASSWORD`). Solo se usan para cargar los datos desde tu PC.
+## 8. Instalar todo en la máquina
 
 ```powershell
-$rh = "xxxx.proxy.rlwy.net"   # host público de Railway
-$rp = "12345"                 # puerto público de Railway
+ssh -i $key "ubuntu@$ip"
 ```
 
-## 2. Cargar los datos
+Ya dentro de la máquina (Linux):
 
-**2.1 Volcados en tu PC** (la muestra sin triggers y los resultados de la verificación):
-
-```powershell
-& "$bin\mysqldump.exe" -u root -p --single-transaction --skip-triggers --set-gtid-purged=OFF aeropuerto_demo --result-file="$HOME\Desktop\aeropuerto_demo.sql"
-& "$bin\mysqldump.exe" -u root -p --single-transaction --set-gtid-purged=OFF aeropuerto_verif --result-file="$HOME\Desktop\aeropuerto_verif.sql"
+```bash
+tar -xzf aeropuerto_completo.tar.gz
+git clone https://github.com/carmonaa0116/aeropuerto-sql.git
+bash aeropuerto-sql/scripts/despliegue/instalar_oracle.sh aeropuerto-alejandro.duckdns.org ~/aeropuerto_completo.sql https://aeropuerto-sql.vercel.app
 ```
 
-**2.2 Bases de datos en Railway** (te pide la contraseña de root de Railway):
+(El último parámetro es la web de Vercel del paso 10: deja que el navegador llame a la API desde ella. Si no vas a usar Vercel, quítalo.)
 
-```powershell
-& "$bin\mysql.exe" -h $rh -P $rp -u root -p -e "CREATE DATABASE aeropuerto CHARACTER SET utf8mb4; CREATE DATABASE aeropuerto_verif CHARACTER SET utf8mb4;"
+El script te pide **dos claves nuevas** (para `app_ro` y `app_rw`; mínimo 12 caracteres, sin comillas, `#`, espacios ni barras invertidas) y hace el resto, en unos 10-15 minutos:
+
+1. Instala MySQL 8.0, Caddy, git y Node 22.
+2. Configura MySQL para que solo escuche dentro de la máquina.
+3. Importa la base de datos completa.
+4. Crea los usuarios de la app con permisos mínimos.
+5. Descarga la app, compila el frontend y escribe `backend/.env`.
+6. Deja la API como servicio (`aeropuerto-api`) y configura Caddy con HTTPS.
+7. Abre los puertos 80 y 443 del cortafuegos de la máquina.
+
+Al final muestra la respuesta de `/api/salud`. Abre `https://aeropuerto-alejandro.duckdns.org`: en la cabecera debe salir **MySQL 8.0.x** y **Demo online · solo lectura**. El certificado HTTPS puede tardar un minuto la primera vez.
+
+Después puedes borrar el volcado de la máquina: `rm ~/aeropuerto_completo.sql ~/aeropuerto_completo.tar.gz` (consérvalo en tu PC).
+
+## 9. Publicar cambios más adelante
+
+Sube los cambios a GitHub (`git push`) y en la máquina:
+
+```bash
+bash ~/aeropuerto-sql/scripts/despliegue/actualizar_oracle.sh
 ```
 
-**2.3 Importar** (la primera tarda varios minutos):
+No toca la base de datos ni las claves.
 
-```powershell
-& "$bin\mysql.exe" -h $rh -P $rp -u root -p --default-character-set=utf8mb4 aeropuerto -e "source C:/Users/aleja/Desktop/aeropuerto_demo.sql"
-& "$bin\mysql.exe" -h $rh -P $rp -u root -p --default-character-set=utf8mb4 aeropuerto_verif -e "source C:/Users/aleja/Desktop/aeropuerto_verif.sql"
-```
+## 10. La web también en Vercel (opcional)
 
-La página de Calidad muestra los resultados de `verificar_aeropuerto.sql` sobre la base **completa** (los de tu PC).
+La máquina de Oracle ya sirve la web completa en `https://<tu-nombre>.duckdns.org`. Si además la quieres en `https://aeropuerto-sql.vercel.app`, el frontend se publica en Vercel y llama a la API de Oracle.
 
-**2.4 Triggers, procedimientos y usuarios de la app:**
+El proyecto `aeropuerto-sql` de Vercel ya está configurado: **Root Directory** `app/frontend`, Vite, Node 22 y producción pública (la protección de Vercel solo se aplica a las vistas previas). Falta:
 
-```powershell
-& "$bin\mysql.exe" -h $rh -P $rp -u root -p --default-character-set=utf8mb4 -e "source C:/Users/aleja/Desktop/Ironhack/sql-aeropuerto/sql/despliegue/01_objetos.sql"
+1. En Vercel → proyecto **aeropuerto-sql → Settings → Environment Variables**, añade `VITE_API_URL` = `https://aeropuerto-alejandro.duckdns.org` (sin barra final) para **Production** y **Preview**.
+2. **Deployments → ⋯ → Redeploy** del último despliegue (las variables `VITE_` se meten al compilar).
+3. Si instalaste Oracle sin el tercer parámetro, en la máquina edita `~/aeropuerto-sql/app/backend/.env`, añade la URL de Vercel a `FRONTEND_ORIGIN` separada por una coma y reinicia la API:
 
-# Copia el script de usuarios al escritorio, pon dos claves NUEVAS y largas, ejecútalo y bórralo
-Copy-Item "sql\despliegue\02_usuarios.sql" "$HOME\Desktop\usuarios_railway.sql"
-notepad "$HOME\Desktop\usuarios_railway.sql"
-& "$bin\mysql.exe" -h $rh -P $rp -u root -p -e "source C:/Users/aleja/Desktop/usuarios_railway.sql"
-Remove-Item "$HOME\Desktop\usuarios_railway.sql"
-```
-
-Guarda las dos claves: van en las variables del backend.
-
-**2.5 Comprobar el tamaño** (debe quedar holgado por debajo de 500 MB):
-
-```powershell
-& "$bin\mysql.exe" -h $rh -P $rp -u root -p -e "SELECT table_schema, ROUND(SUM(data_length + index_length)/1024/1024) AS mb FROM information_schema.tables WHERE table_schema IN ('aeropuerto','aeropuerto_verif') GROUP BY table_schema;"
-```
-
-## 3. Backend en Railway
-
-1. En el mismo proyecto: **New → GitHub Repo → aeropuerto-sql**.
-2. En **Variables** del nuevo servicio (con **Raw Editor** puedes pegarlas de golpe):
-
-   ```
-   RAILWAY_DOCKERFILE_PATH=app/backend/Dockerfile
-   DB_HOST=${{MySQL.MYSQLHOST}}
-   DB_PORT=${{MySQL.MYSQLPORT}}
-   DB_NAME=aeropuerto
-   DB_RO_USER=app_ro
-   DB_RO_PASSWORD=<clave de app_ro del paso 2.4>
-   DB_RW_USER=app_rw
-   DB_RW_PASSWORD=<clave de app_rw del paso 2.4>
-   PORT=3001
-   HOST=0.0.0.0
-   SOLO_LECTURA=true
-   DATOS_HASTA=2026-01-11
-   LIMITE_PETICIONES_MIN=300
-   FRONTEND_ORIGIN=http://localhost:5173
+   ```bash
+   nano ~/aeropuerto-sql/app/backend/.env     # FRONTEND_ORIGIN=https://aeropuerto-alejandro.duckdns.org,https://aeropuerto-sql.vercel.app
+   sudo systemctl restart aeropuerto-api
    ```
 
-   (`FRONTEND_ORIGIN` se cambia en el paso 5, cuando tengas la URL de Vercel.)
-3. **Settings → Networking → Generate Domain**, puerto `3001`. Te da una URL tipo `https://aeropuerto-sql-production.up.railway.app`.
-4. Comprueba que responde: abre `https://<tu-backend>.up.railway.app/api/salud`. Debe salir algo como
-   `{"ok":true,"servidor":"MySQL","version":"8.0.x","demo":{"soloLectura":true,"muestra":true,...}}`.
+Mientras Oracle no esté listo, la web de Vercel carga pero muestra «Sin conexión con la API o MySQL».
 
-En los logs del despliegue verás `[api] Modo SOLO_LECTURA` y `[db] Conectado como app_ro`.
-
-## 4. Frontend en Vercel
-
-1. Entra en [vercel.com](https://vercel.com) con GitHub: **Add New → Project → aeropuerto-sql → Import**.
-2. **Root Directory**: `app/frontend`. **Framework Preset**: Vite.
-3. **Environment Variables**: `VITE_API_URL` = la URL del backend del paso 3 (sin `/api` al final).
-4. **Deploy**. Te da una URL tipo `https://aeropuerto-sql.vercel.app`.
-
-`app/frontend/vercel.json` hace que recargar rutas como `/consultas/q06` no dé 404.
-
-## 5. Unir los dos
-
-1. En Railway, en el backend, cambia `FRONTEND_ORIGIN` por la URL de Vercel (sin barra final). Railway redespliega solo.
-2. Abre la URL de Vercel. En la cabecera tiene que salir **MySQL 8.0.x** y **Demo online · 1-11 ene · solo lectura**.
-3. Pon el enlace en el README del repo y en LinkedIn.
+---
 
 ## Si algo falla
 
-| Síntoma | Causa probable |
+| Síntoma | Qué hacer |
 |---|---|
-| "Sin conexión con la API o MySQL" y en la consola del navegador un error de CORS | `FRONTEND_ORIGIN` no coincide exactamente con la URL de Vercel |
-| "No se puede contactar con la API" al entrar tras un rato | Los servicios estaban dormidos: recarga a los pocos segundos |
-| `/api/salud` da 503 con "MySQL rechazó el usuario" | Clave distinta entre `02_usuarios.sql` y las variables de Railway |
-| La app dejó de funcionar a mitad de mes | Se acabó el crédito gratuito del mes (1 $). Mira **Usage** en Railway; vuelve el mes siguiente |
-| Error de disco lleno en MySQL | La muestra es demasiado grande: repite el recorte con `@porcentaje` más bajo |
+| `ssh` dice "UNPROTECTED PRIVATE KEY FILE" | Repite los dos comandos `icacls` del paso 7 |
+| `ssh` no conecta (timeout) | Comprueba que la máquina está **Running** y que usas la IP pública |
+| La web no carga y el script terminó bien | Revisa las reglas del paso 4 y que DuckDNS tiene la IP correcta |
+| Error de certificado en el navegador | Espera unos minutos; si sigue, `sudo journalctl -u caddy -n 50` |
+| "Sin conexión con la API o MySQL" | `sudo systemctl status aeropuerto-api` y `journalctl -u aeropuerto-api -n 50` |
+| Lo mismo, pero solo en la web de Vercel | Falta `VITE_API_URL` (y redesplegar) o la URL de Vercel en `FRONTEND_ORIGIN` |
+| Email de Oracle sobre máquinas inactivas | Si la paran, arráncala en **Instances → Start**; todo vuelve solo |
+| Oracle borró la máquina | Crea otra (pasos 3-5 y 7-8) con el volcado de tu PC |
 
-## Coste
+Comandos útiles dentro de la máquina:
 
-- Los primeros 30 días, prueba de Railway con 5 $ de crédito.
-- Después, plan Free: 1 $ de uso al mes, sin tarjeta. Los servicios solo gastan mientras están despiertos.
-- Vercel Hobby: gratis para proyectos personales.
-
-Revisa **Usage** en Railway la primera semana para ver si el dólar mensual llega.
+```bash
+sudo systemctl restart aeropuerto-api      # reiniciar la API
+journalctl -u aeropuerto-api -f            # ver el log de la API en directo
+sudo mysql aeropuerto                      # entrar en MySQL como root
+```
