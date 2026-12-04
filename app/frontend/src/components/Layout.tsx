@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { getJson } from '../api/cliente';
+import { ErrorApi, getJson } from '../api/cliente';
 import type { MetaConsulta, Salud } from '../api/tipos';
 import { Sky } from '../cielo/Sky';
 import { Jet, JetDefs } from '../ilustraciones/Jet';
@@ -28,12 +28,20 @@ function EstadoConexion() {
     retry: false,
   });
   if (salud.isPending) return <span className="chip">Conectando…</span>;
-  if (salud.isError)
+  if (salud.isError) {
+    // Sin API detrás (p. ej. la web en Vercel): no es un fallo, se enseñan los datos guardados
+    if (salud.error instanceof ErrorApi && salud.error.status === 0)
+      return (
+        <span className="chip" title="La API no está disponible: el inicio, el modelo ER y las consultas de la presentación usan datos guardados de la base de datos real.">
+          Sin conexión · datos guardados
+        </span>
+      );
     return (
       <span className="chip err" title={(salud.error as Error).message}>
         Sin conexión con la API o MySQL
       </span>
     );
+  }
   const demo = salud.data.demo;
   return (
     <>

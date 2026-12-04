@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { esRespaldo } from '../../../api/cliente';
 import { E3, TABLAS_ORIGEN, TIPOS_ORIGEN, type TipoOrigen } from '../contenido';
 import { Escena } from '../Escena';
 import { Detalle } from '../Detalle';
@@ -70,7 +71,7 @@ export function E3Datos() {
             <code>{t.tabla}</code>
           </h3>
           <p className="e3-ficha-filas">
-            <b>{formato(filasDe(c, t.tabla, t.filas))}</b> filas {c ? <span className="vivo">en vivo</span> : null}
+            <b>{formato(filasDe(c, t.tabla, t.filas))}</b> filas {c ? <span className="vivo">{esRespaldo(c) ? 'guardado' : 'en vivo'}</span> : null}
           </p>
           <dl>
             <dt>Fuente</dt>

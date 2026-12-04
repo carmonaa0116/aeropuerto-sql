@@ -10,7 +10,8 @@
     "dev": "concurrently -k -n api,web -c blue,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",
     "build": "npm run typecheck -w backend && npm run build -w frontend",
     "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
-    "test": "npm test -w backend"
+    "test": "npm test -w backend",
+    "respaldo": "node scripts/exportar-respaldo.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

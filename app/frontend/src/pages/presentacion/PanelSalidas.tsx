@@ -1,3 +1,4 @@
+import { esRespaldo } from '../../api/cliente';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SalidaPanel } from '../../api/tipos';
 import { useMediaQuery, useReducedMotion } from '../../lib/movimiento';
@@ -245,7 +246,7 @@ export function PanelSalidas() {
         </tbody>
       </table>
 
-      <p className="panel-pie">{PANEL_SALIDAS.pie}</p>
+      <p className="panel-pie">{esRespaldo(data) ? PANEL_SALIDAS.pie.replace(', en vivo', ' (datos guardados)') : PANEL_SALIDAS.pie}</p>
     </div>
   );
 }

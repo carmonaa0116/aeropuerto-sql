@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getJson } from '../../api/cliente';
+import { esRespaldo, getJson } from '../../api/cliente';
 import type { RespuestaCifras } from '../../api/tipos';
 import { spritesNube } from '../../cielo/nubes';
 import { Jet } from '../../ilustraciones/Jet';
@@ -280,7 +280,7 @@ export function Hero() {
           <p className="hero-sub">
             Una base de datos MySQL con{' '}
             {vuelos != null ? (
-              <strong title="COUNT(*) de vuelo, en vivo">{vuelos.toLocaleString('es-ES')}</strong>
+              <strong title={esRespaldo(cifras.data) ? 'COUNT(*) de vuelo (dato guardado)' : 'COUNT(*) de vuelo, en vivo'}>{vuelos.toLocaleString('es-ES')}</strong>
             ) : (
               <span className="hero-cifra-cargando" aria-label="contando vuelos">
                 ·····

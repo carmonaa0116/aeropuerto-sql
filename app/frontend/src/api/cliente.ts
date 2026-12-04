@@ -32,6 +32,10 @@ export class ErrorApi extends Error {
 async function leerRespuesta<T>(r: Response): Promise<T> {
   const esJson = (r.headers.get('content-type') ?? '').includes('application/json');
   const cuerpo = esJson ? await r.json().catch(() => null) : null;
+  // La API siempre responde JSON (también los errores): HTML o vacío = no hay API detrás
+  if (!esJson && r.status !== 499) {
+    throw new ErrorApi(`${SIN_CONEXION} (la dirección de la API no devuelve datos)`, 0);
+  }
   if (!r.ok) {
     const detalle = Array.isArray(cuerpo?.detalle) ? (cuerpo.detalle as DetalleError[]) : null;
     throw new ErrorApi(cuerpo?.error ?? `Error HTTP ${r.status}`, r.status, detalle, cuerpo?.codigo ?? null);
@@ -42,16 +46,57 @@ async function leerRespuesta<T>(r: Response): Promise<T> {
   return cuerpo as T;
 }
 
+// ------------------------------------------------------------------
+// Respaldo sin conexión: copia de algunas respuestas de la API, sacada de la base de
+// datos real con `npm run respaldo` (app/scripts/exportar-respaldo.mjs). Solo se usa
+// si la API no responde (p. ej. el frontend en Vercel sin backend). Cada archivo se
+// descarga aparte y solo cuando hace falta.
+// ------------------------------------------------------------------
+const ARCHIVOS_RESPALDO = import.meta.glob<unknown>('./respaldo/*.json', { import: 'default' });
+
+/** Ruta de la API -> archivo de respaldo (sin parámetros: las respuestas por defecto). */
+export const RUTAS_RESPALDO: Record<string, string> = {
+  '/api/proyecto/cifras': 'cifras',
+  '/api/presentacion/salidas': 'salidas',
+  '/api/modelo': 'modelo',
+  '/api/presentacion/mapa': 'mapa',
+  '/api/presentacion/escalas': 'escalas',
+  '/api/consultas/q02': 'q02',
+  '/api/consultas/q05': 'q05',
+};
+
+async function respaldo(ruta: string): Promise<unknown> {
+  const archivo = RUTAS_RESPALDO[ruta];
+  const cargar = archivo ? ARCHIVOS_RESPALDO[`./respaldo/${archivo}.json`] : undefined;
+  if (!cargar) return undefined;
+  const datos = await cargar();
+  // Marca para que la interfaz no lo presente como "en vivo"
+  return datos && typeof datos === 'object' && !Array.isArray(datos) ? { ...datos, respaldo: true } : datos;
+}
+
+/** true si los datos vienen de la copia guardada (sin API), no de la base de datos en vivo */
+export const esRespaldo = (d: unknown): boolean =>
+  !!d && typeof d === 'object' && (d as { respaldo?: unknown }).respaldo === true;
+
 /** GET JSON a la API. El AbortSignal (de TanStack Query) permite cancelar la petición. */
 export async function getJson<T>(ruta: string, signal?: AbortSignal): Promise<T> {
-  let r: Response;
   try {
-    r = await fetch(API_BASE + ruta, { signal, headers: { Accept: 'application/json' } });
+    let r: Response;
+    try {
+      r = await fetch(API_BASE + ruta, { signal, headers: { Accept: 'application/json' } });
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') throw e;
+      throw new ErrorApi(SIN_CONEXION, 0);
+    }
+    return await leerRespuesta<T>(r);
   } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e;
-    throw new ErrorApi(SIN_CONEXION, 0);
+    // Sin API: si hay copia guardada de esta respuesta, se usa
+    if (e instanceof ErrorApi && e.status === 0) {
+      const guardado = await respaldo(ruta);
+      if (guardado !== undefined) return guardado as T;
+    }
+    throw e;
   }
-  return leerRespuesta<T>(r);
 }
 
 /** POST (acciones que ejecutan algo en vivo: EXPLAIN ANALYZE, demo de triggers, explorador). Cuerpo JSON opcional. */

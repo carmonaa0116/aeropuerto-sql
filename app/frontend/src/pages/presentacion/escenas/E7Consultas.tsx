@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { esRespaldo } from '../../../api/cliente';
 import { E7, ESCALAS, VISTAS_MAPA, type VistaMapa } from '../contenido';
 import { Escena } from '../Escena';
 import { Detalle } from '../Detalle';
@@ -166,7 +167,9 @@ export default function E7Consultas() {
                 : estadoVista.isError
                   ? 'Sin conexión con la base de datos.'
                   : ms != null
-                    ? `En vivo · ${formato(ms)} ms en la base de datos`
+                    ? esRespaldo(estadoVista.data)
+                      ? `Datos guardados de la base de datos real (${formato(ms)} ms al medirlos)`
+                      : `En vivo · ${formato(ms)} ms en la base de datos`
                     : ''}
             </p>
             {v.consulta ? (
