@@ -32,8 +32,10 @@ export class ErrorApi extends Error {
 async function leerRespuesta<T>(r: Response): Promise<T> {
   const esJson = (r.headers.get('content-type') ?? '').includes('application/json');
   const cuerpo = esJson ? await r.json().catch(() => null) : null;
-  // La API siempre responde JSON (también los errores): HTML o vacío = no hay API detrás
-  if (!esJson && r.status !== 499) {
+  // ¿Responde de verdad nuestra API? Siempre devuelve JSON, y sus errores llevan `error`
+  // como texto. HTML, vacío o el 404 en JSON de Vercel ({"error": {...}}) = no hay API detrás.
+  const esNuestraApi = cuerpo !== null && typeof cuerpo === 'object' && (r.ok || typeof cuerpo.error === 'string');
+  if (!esNuestraApi && r.status !== 499) {
     throw new ErrorApi(`${SIN_CONEXION} (la dirección de la API no devuelve datos)`, 0);
   }
   if (!r.ok) {
