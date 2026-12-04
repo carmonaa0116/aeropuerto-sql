@@ -19,8 +19,9 @@ import { limitePeticiones, soloLectura } from './middleware/demo.js';
 export function crearApp() {
   const app = express();
   app.disable('x-powered-by');
-  // Detrás del proxy de Railway: la IP real del visitante llega en X-Forwarded-For
-  if (config.HOST !== '127.0.0.1') app.set('trust proxy', 1);
+  // Detrás de un proxy (Caddy en el mismo servidor, o el de Railway) la IP real del
+  // visitante llega en X-Forwarded-For; el límite de peticiones la necesita.
+  app.set('trust proxy', config.HOST === '127.0.0.1' ? 'loopback' : 1);
   app.use(helmet());
   // En desarrollo Vite hace de proxy (mismo origen); CORS solo admite los orígenes de FRONTEND_ORIGIN
   app.use(cors({ origin: config.FRONTEND_ORIGIN }));
